@@ -139,8 +139,11 @@
     v = (v || "").trim();
     if (!v) return "";
     if (/^\d+$/.test(v)) return `https://www.strava.com/athletes/${v}`;
-    const m = v.match(/strava\.com\/(athletes\/\d+|[a-z0-9_-]+(\/[a-z0-9_-]+)?)/i) || v.match(/strava\.app\.link\/\S+/i);
-    if (m && m[0].startsWith("strava.com")) return `https://www.${m[0]}`;
+    // Enlace de "Compartir perfil" de la app (puede venir con texto delante): https://strava.app.link/XXXX
+    const app = v.match(/strava\.app\.link\/[A-Za-z0-9_-]+/i);
+    if (app) return `https://${app[0]}`;
+    const m = v.match(/strava\.com\/(athletes\/\d+|[a-z0-9_-]+(\/[a-z0-9_-]+)?)/i);
+    if (m) return `https://www.${m[0]}`;
     return null; // inválido
   }
 
@@ -215,10 +218,18 @@
     DEMO ? "" : `<button type="button" class="btn btn-google" data-google>${GOOGLE_SVG}<span>${label}</span></button>`;
 
   // Redirige a Google (vía Supabase Auth). Al volver, route() termina el login y retoma "pending".
-  function goGoogle(pending) {
+  async function goGoogle(pending) {
+    const base = CFG.supabaseUrl.replace(/\/$/, "");
+    // Si Google no está activado en Supabase, avisamos en vez de mandar a una página de error
+    try {
+      const s = await fetch(`${base}/auth/v1/settings`, { headers: { apikey: CFG.supabaseAnonKey } }).then((r) => r.json());
+      if (!s.external || !s.external.google) {
+        alert("El acceso con Google aún no está disponible. De momento entra solo con tu nombre 🙂");
+        return;
+      }
+    } catch { /* sin conexión: lo intentamos igualmente */ }
     localStorage.setItem(PENDING_KEY, JSON.stringify(pending || {}));
-    const url = `${CFG.supabaseUrl.replace(/\/$/, "")}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(BASE_URL)}`;
-    location.href = url;
+    location.href = `${base}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(BASE_URL)}`;
   }
 
   function registerForm(title, sub, cta) {
@@ -228,7 +239,7 @@
       <p class="lead">${sub}</p>
       <form id="reg" autocomplete="on">
         <label>Tu nombre<input name="name" required minlength="2" maxlength="40" autocomplete="given-name" placeholder="Ej: Laia"></label>
-        <label>Tu Strava (opcional)<input name="strava" autocomplete="off" placeholder="strava.com/athletes/123456"><span class="hint">Para que la gente de tu ritmo te pueda seguir.</span></label>
+        <label>Tu Strava (opcional)<input name="strava" autocomplete="off" placeholder="Pega aquí tu enlace de Strava"><span class="hint">En la app de Strava: tu perfil → Compartir → Copiar enlace. Así la gente de tu ritmo te podrá seguir.</span></label>
         <div id="err"></div>
         <button class="btn btn-primary" type="submit">${cta}</button>
         ${DEMO ? "" : `<div class="or"><span>o</span></div>
@@ -252,7 +263,7 @@
       ev.preventDefault();
       const btn = f.querySelector("button[type=submit]"); const err = document.getElementById("err");
       const fd = new FormData(f); const strava = normalizeStrava(fd.get("strava"));
-      if (strava === null) { err.innerHTML = `<div class="error">Pega el enlace de tu perfil de Strava (strava.com/athletes/…) o déjalo vacío.</div>`; return; }
+      if (strava === null) { err.innerHTML = `<div class="error">Ese enlace no es de Strava. En la app de Strava ve a tu perfil → Compartir → Copiar enlace, y pégalo aquí (o déjalo vacío).</div>`; return; }
       btn.disabled = true; err.innerHTML = "";
       try {
         const r = await rpc("register_anon", { p_name: fd.get("name"), p_strava: strava || null });
@@ -371,7 +382,7 @@
         <h2>Editar perfil</h2>
         <form id="edit">
           <label>Nombre<input name="name" required minlength="2" maxlength="40" value="${esc(me.name)}"></label>
-          <label>Strava<input name="strava" value="${esc(me.strava || "")}" placeholder="strava.com/athletes/123456"></label>
+          <label>Strava<input name="strava" value="${esc(me.strava || "")}" placeholder="Pega aquí tu enlace de Strava"></label>
           <div id="err"></div>
           <button class="btn btn-primary" type="submit">Guardar</button>
         </form>
