@@ -1,3 +1,6 @@
 .claude/
 video/frames/
 *.log
+video/frames_ai/
+video/_music_sr.wav
+video/ai/*.png

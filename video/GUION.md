@@ -1,22 +1,18 @@
-# Vídeo RUN DATE · guion y publicación
+# SOCIAL RACE · Guion del vídeo (vertical 9:16, ~40 s)
 
-**Archivo:** `rundate_promo.mp4` · vertical 1080×1920 · 21 s · con base musical a 128 BPM y "bip" NFC.
-Para regenerarlo: `python video/make_video.py`.
+Voz en off: IA (Higgsfield · Seed Audio, voz "Marisol"). Clip del toque NFC: IA (Seedance 2.0). Resto: gráficos animados (`make_social_race.py`).
 
-| Segundo | Pantalla | Voz en off opcional (grábala tú, queda más auténtico) |
+| Tiempo | Imagen | Voz |
 |---|---|---|
-| 0–2,6 | HOTEL VELA ↓ FINAL DEL PASEO · ¿CUÁNTO TARDAS? | "¿Cuánto tardas del Hotel Vela al final del paseo?" |
-| 2,6–5 | **TOCA.** El móvil toca la NFC (bip) | "Acercas el móvil a la etiqueta…" |
-| 5–8,2 | **CORRE.** Crono volando + recorrido | "…corres. Y si se te apaga el móvil, da igual." |
-| 8,2–11,6 | **TOCA.** Meta → 8:53.6 · 4:14/km · 3º | "Tocas la meta: tiempo, ritmo y tu puesto." |
-| 11,6–14,8 | Encuentra gente de TU RITMO + Seguir en Strava | "Y te enseña a la gente que corre como tú." |
-| 14,8–17,8 | Intentos ilimitados · ranking nuevo cada mes | "Repite las veces que quieras. Cada mes, ranking nuevo." |
-| 17,8–21 | RUN DATE · Toca. Corre. Toca. · Busca la etiqueta | "Run Date. Te espero en el Hotel Vela." |
+| 0–2 s | «¿ERES COMPETITIVO?» | ¿Eres competitivo? |
+| 2–6 s | «¿ENTRENAS SOLO?» · tú solo, el grupo se aleja | ¿Sales a correr solo porque no tienes con quién, o tu gente va a otro ritmo? |
+| 6–10,5 s | Logo SOCIAL RACE · GRATIS · ABIERTA A TODOS · BARCELONA | Esto es Social Race: una carrera gratis y abierta a todos en Barcelona. |
+| 10,5–15,5 s | Clip IA: corredor toca la etiqueta y sale · 1 Toca la salida / 2 Da todo / 3 Toca la meta | Acercas el móvil a la etiqueta de salida. Das todo. Y lo acercas a la de meta. |
+| 15,5–21 s | Resultado (tiempo, ritmo, puesto) → Gente de tu nivel con botón «Seguir» | Tu tiempo, tu puesto en el ranking del mes… y gente de tu mismo nivel para entrenar juntos. |
+| 21–24,8 s | Campo «Tu Strava» rellenándose | Por eso, al empezar, pon tu Strava: así te encuentran. |
+| 24,8–28 s | Tarjetas: Passeig Marítim (correr) y Subida al Tibidabo (bici) | Correr en el Passeig Marítim o bici al Tibidabo. |
+| 28–30,5 s | SOCIAL RACE · ¿CUÁNTO VALES? | Social Race. ¿Cuánto vales? |
+| 30,5–40,6 s | «Muy pronto dónde están las etiquetas» · mapa salida/meta · SÍGUENOS · REGÍSTRATE YA | Muy pronto te diremos dónde están exactamente las etiquetas de salida y de meta. Mientras tanto, síguenos y regístrate ya en la web. |
 
-**Idea para hacerlo aún más viral:** graba 3–4 s reales tuyos tocando la etiqueta y arrancando a correr, y ponlos antes del segundo 2,6. Lo real + el diseño engancha más que solo animación.
-
-**Texto para TikTok / Reels:**
-> ¿Cuánto tardas del Hotel Vela al final del paseo? 🏃🌊 Toca la NFC, corre, toca la meta. Ranking nuevo cada mes y encuentra gente de tu ritmo para correr juntos. Sin app, sin GPS. ¿Te atreves?
-> #running #barcelona #barceloneta #runningbarcelona #strava #runclub #corredores #bcn
-
-**Canción:** en TikTok/Instagram pon un audio en tendencia encima (baja la música del vídeo) — los audios en tendencia dan mucho más alcance.
+Texto para la publicación:
+> ¿Entrenas solo? 🏃🚴 Carrera gratis en Barcelona: toca la etiqueta de salida, da todo y toca la de meta. Ranking cada mes y gente de tu nivel para entrenar. Pon tu Strava y que te encuentren. Muy pronto, la ubicación exacta de las etiquetas 📍 Regístrate ya (enlace en la bio).
