@@ -13,7 +13,7 @@ TEXT = ("¿Eres competitivo? ¿Sales a correr solo porque no tienes con quién? 
         "Muy pronto te diremos dónde están exactamente las etiquetas de salida y de meta. "
         "Mientras tanto, síguenos y regístrate ya en la web.")
 body = {"text": TEXT, "model_id": "eleven_multilingual_v2",
-        "voice_settings": {"stability": 0.4, "similarity_boost": 0.75, "style": 0.35, "use_speaker_boost": True}}
+        "voice_settings": {"stability": 0.4, "similarity_boost": 0.8, "style": 0.45, "use_speaker_boost": True}}
 for i, key in enumerate(KEYS):
     r = requests.post(f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE}/with-timestamps",
                       params={"output_format": "mp3_44100_128"}, headers={"xi-api-key": key}, json=body, timeout=120)

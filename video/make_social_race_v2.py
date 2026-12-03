@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 W, H, FPS, DUR = 1080, 1920, 30, 40.6
 HERE = os.path.dirname(os.path.abspath(__file__))
 AI, KIT = os.path.join(HERE, "ai"), os.path.join(HERE, "kit")
-OUT = os.path.join(HERE, "social_race_promo_v3.mp4")
+OUT = os.path.join(HERE, "social_race_promo_v4.mp4")
 MIXWAV = os.path.join(HERE, "_mix_v2.wav")
 CLIP, CLIP_FRAMES = os.path.join(AI, "clip_nfc.mp4"), os.path.join(HERE, "frames_ai")
 
@@ -352,7 +352,7 @@ def load_words():
 
 WORDS_OLD = load_words()
 DUR_OLD = DUR
-SPEED = 1.1   # voz acelerada en local (ai/voz_el_fast.mp3)
+SPEED = 1.05   # voz acelerada en local (ai/voz_el_fast.mp3)
 WORDS = json.load(open(os.path.join(AI, "palabras_el.json"), encoding="utf-8"))
 for w in WORDS: w["s"] /= SPEED; w["e"] /= SPEED
 for i, w in enumerate(WORDS): w["n"] = WORDS[i + 1]["s"] if i + 1 < len(WORDS) else w["e"] + 0.5
