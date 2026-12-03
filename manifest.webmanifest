@@ -1,0 +1,9 @@
+{
+  "name": "RUN DATE",
+  "short_name": "RUN DATE",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0A1A2F",
+  "theme_color": "#0A1A2F",
+  "icons": [{ "src": "assets/logo.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

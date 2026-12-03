@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>RUN DATE · La carrera del mes en la Barceloneta</title>
+  <meta name="description" content="Toca la NFC del Hotel Vela, corre hasta el final del paseo marítimo y toca la de meta. Ranking mensual y corredores de tu ritmo.">
+  <meta name="theme-color" content="#0A1A2F">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,600;0,800;1,900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a href="./" class="brand" aria-label="RUN DATE inicio">
+      <img src="assets/logo.svg" alt="" width="32" height="32">
+      <span>RUN<b>DATE</b></span>
+    </a>
+    <nav>
+      <a href="#ranking">Ranking</a>
+      <a href="#me" class="pill">Mi perfil</a>
+    </nav>
+  </header>
+
+  <div id="demo-banner" class="demo-banner" hidden>Modo demo · los datos solo se guardan en este móvil</div>
+
+  <main id="app" aria-live="polite"></main>
+
+  <footer class="foot">
+    <p>Hotel Vela ⟶ Final del Passeig Marítim · Barcelona</p>
+    <p class="muted">Corre con cabeza: respeta a peatones y ciclistas 🌊</p>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
