@@ -187,10 +187,10 @@ end $$;
 -- Clasificación del mes (sin emails)
 create or replace function leaderboard(p_month text default null) returns json
 language sql stable security definer set search_path = public as $$
-  with m as (select coalesce(p_month, rd_month()) month),
+  with m as (select coalesce(p_month, rd_month()) as mo),
   b as (
     select a.runner_id, min(a.duration_ms) best_ms, count(*) attempts
-    from attempts a, m where a.month = m.month and a.status = 'finished'
+    from attempts a, m where a.month = m.mo and a.status = 'finished'
     group by a.runner_id
   )
   select coalesce(json_agg(json_build_object(

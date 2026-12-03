@@ -5,8 +5,8 @@
 // Cuando crees el proyecto en Supabase, pega aquí la URL y la clave pública.
 // =====================================================================
 window.RUNDATE_CONFIG = {
-  supabaseUrl: "",          // ej: "https://abcdxyz.supabase.co"
-  supabaseAnonKey: "",      // Project Settings → API → anon / publishable key
+  supabaseUrl: "https://xpgwfnyrxppssxxbuioh.supabase.co",
+  supabaseAnonKey: "sb_publishable_k_sM0JsBhEWiOS8gefmN4Q_uUyXxVkp",
 
   // Solo se usan en MODO DEMO (en producción mandan los valores de la tabla settings)
   demo: {
