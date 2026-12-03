@@ -10,12 +10,12 @@ Sin app ni GPS: la hora de salida y la de llegada las pone el servidor, así que
 
 ## Enlaces para las etiquetas NFC
 
-Con la web publicada en GitHub Pages (`https://janestrada888.github.io/run_date/`):
+Con la web publicada en GitHub Pages (`https://janestradapersonal.github.io/run_date/`):
 
 | Etiqueta | Dónde | Enlace a grabar (registro URL/URI) |
 |---|---|---|
-| 🟢 SALIDA | Hotel Vela | `https://janestrada888.github.io/run_date/?nfc=start&k=75eb7b929449` |
-| 🏁 META | Final del Passeig Marítim | `https://janestrada888.github.io/run_date/?nfc=finish&k=37a0aec796ca` |
+| 🟢 SALIDA | Hotel Vela | `https://janestradapersonal.github.io/run_date/?nfc=start&k=75eb7b929449` |
+| 🏁 META | Final del Passeig Marítim | `https://janestradapersonal.github.io/run_date/?nfc=finish&k=37a0aec796ca` |
 
 Para grabarlas: app gratuita **NFC Tools** (Android/iPhone) → *Escribir* → *Añadir registro* → *URL/URI* → pega el enlace → *Escribir* y acerca la etiqueta. Después, en *Otros* → *Bloquear etiqueta* para que nadie pueda reescribirla.
 
