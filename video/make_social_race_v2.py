@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 W, H, FPS, DUR = 1080, 1920, 30, 40.6
 HERE = os.path.dirname(os.path.abspath(__file__))
 AI, KIT = os.path.join(HERE, "ai"), os.path.join(HERE, "kit")
-OUT = os.path.join(HERE, "social_race_promo_v2.mp4")
+OUT = os.path.join(HERE, "social_race_promo_v3.mp4")
 MIXWAV = os.path.join(HERE, "_mix_v2.wav")
 CLIP, CLIP_FRAMES = os.path.join(AI, "clip_nfc.mp4"), os.path.join(HERE, "frames_ai")
 
@@ -350,7 +350,19 @@ def load_words():
     return ws
 
 
-WORDS = load_words()
+WORDS_OLD = load_words()
+DUR_OLD = DUR
+SPEED = 1.1   # voz acelerada en local (ai/voz_el_fast.mp3)
+WORDS = json.load(open(os.path.join(AI, "palabras_el.json"), encoding="utf-8"))
+for w in WORDS: w["s"] /= SPEED; w["e"] /= SPEED
+for i, w in enumerate(WORDS): w["n"] = WORDS[i + 1]["s"] if i + 1 < len(WORDS) else w["e"] + 0.5
+DUR = round(WORDS[-1]["e"] + 1.0, 2)
+_NEW = [0.0] + [w["s"] for w in WORDS] + [DUR]
+_OLD = [0.0] + [w["s"] for w in WORDS_OLD] + [DUR_OLD]
+def warp(t):      # tiempo del vídeo nuevo → tiempo de la animación original
+    return float(np.interp(t, _NEW, _OLD))
+def unwarp(t):    # tiempo de la animación original → vídeo nuevo
+    return float(np.interp(t, _OLD, _NEW))
 
 
 def chunks(ws):
@@ -400,7 +412,8 @@ def captions(img, t, on_yellow=False):
         x += wd + sp
 
 
-def frame(t):
+def frame(tn):
+    t = warp(tn)
     img = Image.new("RGB", (W, H), CREAM)
     fn = [f for s, f in SCENES if t >= s][-1]
     fn(img, t)
@@ -410,9 +423,9 @@ def frame(t):
         z = 1 + 0.08 * (1 - ease_out((t - last) / 0.25))
         cw, ch = int(W / z), int(H / z)
         img = img.crop(((W - cw) // 2, (H - ch) // 2, (W - cw) // 2 + cw, (H - ch) // 2 + ch)).resize((W, H))
-    captions(img, t, fn is s_result)
+    captions(img, tn, fn is s_result)
     d = ImageDraw.Draw(img)
-    d.rectangle((0, 0, int(W * t / DUR), 12), fill=YEL if fn in (s_brand, s_strava) else RUN)
+    d.rectangle((0, 0, int(W * tn / DUR), 12), fill=YEL if fn in (s_brand, s_strava) else RUN)
     return img
 
 
@@ -466,9 +479,8 @@ def build_audio():
         raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", p, "-f", "s16le", "-ac", "1", "-ar", str(SR), "-"], capture_output=True, check=True).stdout
         return np.frombuffer(raw, np.int16).astype(np.float32) / 32768
     voice = np.zeros(n)
-    add(voice, dec(os.path.join(AI, "voz.mp3")), 0.0)
-    add(voice, dec(os.path.join(AI, "voz2.mp3")), 30.5)
-    voice *= 1.5
+    add(voice, dec(os.path.join(AI, "voz_el_fast.mp3")), 0.0)
+    voice *= 1.3
     # sidechain: la música baja cuando habla la voz
     env = np.convolve(np.abs(voice), np.ones(2205) / 2205, mode="same")
     duck = 1 - 0.6 * np.clip(env / 0.04, 0, 1)
@@ -476,7 +488,7 @@ def build_audio():
     cache = {}
     for at, name, g in SFX:
         if name not in cache: cache[name] = load_wav(name)
-        add(sfx, cache[name], at, g * .55)
+        add(sfx, cache[name], unwarp(at), g * .55)
     mix = voice + music * duck * .55 + sfx
     mix = np.tanh(mix * 1.05) * .92
     with wave.open(MIXWAV, "wb") as w:

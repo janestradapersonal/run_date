@@ -7,3 +7,5 @@ video/ai/*.png
 kit-videos/
 video/_mix_v2.wav
 video/_prev/
+.env
+.env.*
