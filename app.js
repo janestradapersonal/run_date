@@ -12,10 +12,14 @@
   // ------------------------------------------------------------------
   // Backend: Supabase (RPC por HTTP) o DEMO (localStorage)
   // ------------------------------------------------------------------
-  async function rpcRemote(fn, args = {}) {
+  const PENDING_KEY = "rundate_pending";
+  const BASE_URL = location.origin + location.pathname;
+
+  async function rpcRemote(fn, args = {}, userJwt = null) {
     const key = CFG.supabaseAnonKey;
     const headers = { apikey: key, "Content-Type": "application/json" };
-    if (!key.startsWith("sb_")) headers.Authorization = `Bearer ${key}`;
+    if (userJwt) headers.Authorization = `Bearer ${userJwt}`;
+    else if (!key.startsWith("sb_")) headers.Authorization = `Bearer ${key}`;
     const res = await fetch(`${CFG.supabaseUrl.replace(/\/$/, "")}/rest/v1/rpc/${fn}`, {
       method: "POST", headers, body: JSON.stringify(args),
     });
@@ -51,13 +55,11 @@
     const me = (db, token) => { const r = db.runners.find((x) => x.token === token); if (!r) throw new Error("unknown_runner"); return r; };
     const api = {
       public_info: () => ({ course_name: D.courseName, distance_m: D.distanceM, month: month(), server_now: new Date().toISOString() }),
-      register: ({ p_name, p_email, p_strava }) => {
-        const db = load(); const email = p_email.trim().toLowerCase();
-        if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error("bad_email");
-        let r = db.runners.find((x) => x.email === email);
-        if (r) { if (r.name.trim().toLowerCase() !== p_name.trim().toLowerCase()) throw new Error("email_taken"); if (p_strava) r.strava = p_strava; }
-        else { r = { id: uid(), name: p_name.trim(), email, strava: p_strava || null, token: uid() }; db.runners.push(r); }
-        save(db); return { token: r.token, id: r.id, name: r.name, strava: r.strava };
+      register_anon: ({ p_name, p_strava }) => {
+        const db = load();
+        const r = { id: uid(), name: p_name.trim(), strava: p_strava || null, token: uid() };
+        db.runners.push(r); save(db);
+        return { token: r.token, id: r.id, name: r.name, strava: r.strava, has_google: false };
       },
       update_profile: ({ p_token, p_name, p_strava }) => { const db = load(); const r = me(db, p_token); r.name = p_name.trim(); r.strava = p_strava || null; save(db); return r; },
       start_run: ({ p_token, p_key }) => {
@@ -86,7 +88,7 @@
       get_me: ({ p_token }) => {
         const db = load(); const r = me(db, p_token);
         const act = db.attempts.find((a) => a.runner_id === r.id && a.status === "running" && Date.now() - new Date(a.started_at) < 7200000);
-        return { id: r.id, name: r.name, strava: r.strava, server_now: new Date().toISOString(),
+        return { id: r.id, name: r.name, strava: r.strava, has_google: false, server_now: new Date().toISOString(),
           active: act ? { attempt_id: act.id, started_at: act.started_at } : null,
           attempts: db.attempts.filter((a) => a.runner_id === r.id && a.status === "finished").sort((x, y) => y.started_at.localeCompare(x.started_at)) };
       },
@@ -143,9 +145,9 @@
   }
 
   const ERRORS = {
-    bad_email: "Ese email no parece válido.",
-    email_taken: "Ese email ya está registrado con otro nombre. Escribe el mismo nombre que usaste la primera vez.",
-    unknown_runner: "No te encontramos. Vuelve a registrarte con tu email.",
+    unknown_runner: "No te encontramos en este móvil. Vuelve a entrar.",
+    google_cancelled: "No se pudo entrar con Google. Prueba otra vez o entra solo con tu nombre.",
+    not_authenticated: "La sesión de Google ha caducado. Vuelve a pulsar «Continuar con Google».",
     bad_key: "Este enlace NFC no es válido. Acerca el móvil a la etiqueta oficial.",
     no_active_run: "No tienes ninguna salida activa. Empieza tocando la etiqueta del Hotel Vela.",
     run_expired: "Tu salida caducó (más de 2 horas). Vuelve a empezar en el Hotel Vela.",
@@ -207,6 +209,18 @@
       </div>`;
   }
 
+  const GOOGLE_SVG = `<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>`;
+
+  const googleButton = (label = "Continuar con Google") =>
+    DEMO ? "" : `<button type="button" class="btn btn-google" data-google>${GOOGLE_SVG}<span>${label}</span></button>`;
+
+  // Redirige a Google (vía Supabase Auth). Al volver, route() termina el login y retoma "pending".
+  function goGoogle(pending) {
+    localStorage.setItem(PENDING_KEY, JSON.stringify(pending || {}));
+    const url = `${CFG.supabaseUrl.replace(/\/$/, "")}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(BASE_URL)}`;
+    location.href = url;
+  }
+
   function registerForm(title, sub, cta) {
     return `
       <span class="kicker">${DEMO ? "Demo" : "Nuevo corredor"}</span>
@@ -214,27 +228,53 @@
       <p class="lead">${sub}</p>
       <form id="reg" autocomplete="on">
         <label>Tu nombre<input name="name" required minlength="2" maxlength="40" autocomplete="given-name" placeholder="Ej: Laia"></label>
-        <label>Email<input name="email" type="email" required autocomplete="email" inputmode="email" placeholder="tu@email.com"><span class="hint">Solo para recuperar tu cuenta. No se muestra a nadie.</span></label>
         <label>Tu Strava (opcional)<input name="strava" autocomplete="off" placeholder="strava.com/athletes/123456"><span class="hint">Para que la gente de tu ritmo te pueda seguir.</span></label>
         <div id="err"></div>
         <button class="btn btn-primary" type="submit">${cta}</button>
+        ${DEMO ? "" : `<div class="or"><span>o</span></div>
+        ${googleButton()}
+        <p class="hint center" style="margin:0">Con Google guardas tu historial aunque cambies de móvil. Sin Google, tu cuenta vive en este móvil.</p>`}
       </form>`;
   }
 
-  function bindRegister(onDone) {
+  function bindGoogle(pending) {
+    document.querySelectorAll("[data-google]").forEach((b) => (b.onclick = () => {
+      const f = document.getElementById("reg");
+      const extra = f ? { name: f.name.value.trim(), strava: normalizeStrava(f.strava.value) || null } : {};
+      goGoogle({ ...pending, ...extra });
+    }));
+  }
+
+  function bindRegister(onDone, pending = {}) {
     const f = document.getElementById("reg");
+    bindGoogle(pending);
     f.addEventListener("submit", async (ev) => {
       ev.preventDefault();
-      const btn = f.querySelector("button"); const err = document.getElementById("err");
+      const btn = f.querySelector("button[type=submit]"); const err = document.getElementById("err");
       const fd = new FormData(f); const strava = normalizeStrava(fd.get("strava"));
       if (strava === null) { err.innerHTML = `<div class="error">Pega el enlace de tu perfil de Strava (strava.com/athletes/…) o déjalo vacío.</div>`; return; }
       btn.disabled = true; err.innerHTML = "";
       try {
-        const r = await rpc("register", { p_name: fd.get("name"), p_email: fd.get("email"), p_strava: strava || null });
+        const r = await rpc("register_anon", { p_name: fd.get("name"), p_strava: strava || null });
         setToken(r.token);
         await onDone(r);
       } catch (e) { err.innerHTML = `<div class="error">${errMsg(e)}</div>`; btn.disabled = false; }
     });
+  }
+
+  // Vuelta de Google: #access_token=...  o  #error=...
+  async function finishGoogleLogin() {
+    const h = new URLSearchParams(location.hash.slice(1));
+    const pending = JSON.parse(localStorage.getItem(PENDING_KEY) || "{}");
+    localStorage.removeItem(PENDING_KEY);
+    history.replaceState(null, "", BASE_URL);
+    if (h.get("error")) throw new Error("google_cancelled");
+    loading("Entrando con Google…");
+    const r = await rpcRemote("google_login", { p_token: getToken(), p_name: pending.name || null, p_strava: pending.strava || null }, h.get("access_token"));
+    setToken(r.token);
+    if (pending.nfc === "start") return nfcStart(pending.k);
+    if (pending.nfc === "finish") return nfcFinish(pending.k);
+    location.hash = "me";
   }
 
   // ------------------------------------------------------------------
@@ -297,7 +337,7 @@
     const i = await info();
     if (!getToken()) {
       render(registerForm("Únete", "Crea tu perfil de corredor. Luego solo tienes que tocar la etiqueta del Hotel Vela.", "Crear perfil"));
-      return bindRegister(() => viewMe());
+      return bindRegister(() => viewMe(), { view: "me" });
     }
     let me;
     try { me = await rpc("get_me", { p_token: getToken() }); }
@@ -309,6 +349,8 @@
       <span class="kicker">Mi perfil</span>
       <h1 class="display">${esc(me.name)}</h1>
       ${me.active ? `<div class="card lime"><b>Tienes una carrera en marcha.</b><div class="row"><a class="btn btn-ghost" style="border-color:var(--navy);color:var(--navy)" href="#run">Ver crono</a></div></div>` : ""}
+      ${!DEMO && !me.has_google ? `<div class="card"><b>Guarda tu cuenta</b><p class="muted" style="margin:6px 0 12px">Ahora tu historial solo vive en este móvil. Vincúlalo a Google para no perderlo nunca.</p>${googleButton("Guardar con Google")}</div>` : ""}
+      ${!DEMO && me.has_google ? `<p class="muted" style="margin-top:10px;font-size:13px">✓ Cuenta guardada con Google</p>` : ""}
       <div class="card">
         <div class="stats">
           <div class="stat"><b>${fmtTime(best, false)}</b><span>Mejor del mes</span></div>
@@ -343,7 +385,11 @@
       try { await rpc("update_profile", { p_token: getToken(), p_name: fd.get("name"), p_strava: s || null }); viewMe(); }
       catch (e) { err.innerHTML = `<div class="error">${errMsg(e)}</div>`; }
     });
-    document.getElementById("logout").onclick = () => { if (confirm("¿Cerrar sesión? Podrás volver a entrar con tu nombre y email.")) { localStorage.removeItem(TOKEN_KEY); viewMe(); } };
+    bindGoogle({ view: "me" });
+    document.getElementById("logout").onclick = () => {
+      const msg = me.has_google ? "¿Cerrar sesión? Podrás volver a entrar con Google." : "Tu cuenta no está guardada con Google: si cierras sesión perderás tu historial en este móvil. ¿Seguro?";
+      if (confirm(msg)) { localStorage.removeItem(TOKEN_KEY); viewMe(); }
+    };
   }
 
   // ---- NFC SALIDA ----
@@ -362,8 +408,8 @@
       }
     };
     if (getToken()) return go();
-    render(registerForm("¡A correr!", "Primera vez aquí. Dinos quién eres y el crono arranca en cuanto pulses el botón.", "Empezar a correr ⚡"));
-    bindRegister(go);
+    render(registerForm("¡A correr!", "Primera vez aquí. Pon tu nombre y el crono arranca en cuanto pulses el botón.", "Empezar a correr ⚡"));
+    bindRegister(go, { nfc: "start", k: key });
   }
 
   function viewRunning(startedAt, serverNow, fresh = false) {
@@ -398,8 +444,16 @@
     loading("Parando el crono…");
     const i = await info();
     if (!getToken()) {
-      render(registerForm("Casi…", "Este móvil no recuerda tu salida. Escribe el mismo nombre y email que usaste al empezar y paramos tu crono.", "Parar mi crono 🏁"));
-      return bindRegister(() => nfcFinish(key));
+      render(`
+        <span class="kicker" style="background:var(--coral)">Casi…</span>
+        <h1 class="display">¿Quién eres?</h1>
+        <p class="lead">Este móvil no recuerda tu salida.${DEMO ? "" : " Si empezaste con Google, entra con Google y paramos tu crono."}</p>
+        <div style="margin-top:18px;display:grid;gap:12px">
+          ${googleButton("Parar mi crono con Google")}
+          <a class="btn btn-ghost" href="./">Volver al inicio</a>
+        </div>
+        <p class="muted" style="margin-top:14px;font-size:13px">Si empezaste solo con tu nombre en otro móvil o navegador, tendrás que volver a salir desde el Hotel Vela.</p>`);
+      return bindGoogle({ nfc: "finish", k: key });
     }
     try {
       const r = await rpc("finish_run", { p_token: getToken(), p_key: key });
@@ -467,6 +521,7 @@
   // ------------------------------------------------------------------
   async function route() {
     try {
+      if (/(^#|&)(access_token|error)=/.test(location.hash)) return await finishGoogleLogin();
       const q = new URLSearchParams(location.search);
       const nfc = q.get("nfc"), k = q.get("k");
       if (nfc) {
